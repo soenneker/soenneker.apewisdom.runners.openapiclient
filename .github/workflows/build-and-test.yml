@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 11.0.100
+          dotnet-version: 11.0.101
       - run: dotnet build runner/src/Soenneker.ApeWisdom.Runners.OpenApiClient -c Release
       - run: dotnet test --project test/Soenneker.ApeWisdom.OpenApiClient.Tests -c Release
         working-directory: soenneker.apewisdom.openapiclient
