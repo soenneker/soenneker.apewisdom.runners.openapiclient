@@ -1,0 +1,27 @@
+name: build-and-test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: runner
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: soenneker/soenneker.apewisdom.openapiclient
+          path: soenneker.apewisdom.openapiclient
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.100
+      - run: dotnet build runner/src/Soenneker.ApeWisdom.Runners.OpenApiClient -c Release
+      - run: dotnet test --project test/Soenneker.ApeWisdom.OpenApiClient.Tests -c Release
+        working-directory: soenneker.apewisdom.openapiclient

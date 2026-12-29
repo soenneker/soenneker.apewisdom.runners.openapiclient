@@ -1,0 +1,45 @@
+name: daily-automatic-update
+on:
+  schedule:
+    - cron: '25 17 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: apewisdom-generation
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: runner
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: soenneker/soenneker.apewisdom.openapiclient
+          path: soenneker.apewisdom.openapiclient
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.100
+      - name: Generate from the reviewed API contract
+        working-directory: runner
+        run: |
+          dotnet tool restore
+          client=../soenneker.apewisdom.openapiclient
+          dotnet tool run kiota generate -d "$client/openapi.json" -l CSharp -c ApeWisdomOpenApiClient -n Soenneker.ApeWisdom.OpenApiClient -o "$client/src/Soenneker.ApeWisdom.OpenApiClient" --exclude-backward-compatible
+      - name: Test the generated models
+        working-directory: soenneker.apewisdom.openapiclient
+        run: dotnet test --project test/Soenneker.ApeWisdom.OpenApiClient.Tests -c Release
+      - name: Verify the live rankings and pagination
+        run: dotnet run --project runner/src/Soenneker.ApeWisdom.Runners.OpenApiClient -c Release
+      - name: Publish generated changes
+        working-directory: soenneker.apewisdom.openapiclient
+        env:
+          GH_TOKEN: ${{ secrets.GH__TOKEN }}
+        run: |
+          git add -- src/Soenneker.ApeWisdom.OpenApiClient
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name=soenneker -c user.email=soenneker@users.noreply.github.com commit -m "Regenerate the ApeWisdom Kiota client"
+          gh auth setup-git
+          git push origin HEAD:main
